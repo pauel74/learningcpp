@@ -2,8 +2,6 @@
 testing things out with c++
 ## Maze
 ### Generation
-I wanted to generate a random maze that the computer would solve using the _A* search algorithm_.
-
 First, I wrote a function that draws the maze. It goes through a two-dimensional vector and writes a blue square for each “1” and a white square for each “0.”
 ```cpp
 // simplified code
