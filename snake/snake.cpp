@@ -18,9 +18,7 @@ struct Block
     int y = 5;
 };
 
-
-void enterRawMode() {
-    termios orig;
+void enterRawMode(termios& orig) {
     tcgetattr(STDIN_FILENO, &orig);
     termios raw = orig;
     raw.c_lflag &= ~(ICANON | ECHO);
@@ -42,9 +40,11 @@ void draw(std::vector<std::vector<int>> field , std::vector<Block> snake, Block 
             else {std::cout << DARK;} 
             iColor++;
 
-            if(snake[0].x == j && snake[0].y == i) {std::cout << SNAKE;}
+            for(int k = 0; k<snake.size(); k++) {
+                if(snake[k].x == j && snake[k].y == i) {std::cout << SNAKE;}
+            }
 
-            if(apple.x == j && apple.y == i) {std::cout << APPLE;   }
+            if(apple.x == j && apple.y == i) {std::cout << APPLE;}
 
             std::cout << "██";
         }
@@ -54,7 +54,14 @@ void draw(std::vector<std::vector<int>> field , std::vector<Block> snake, Block 
 
 bool checkOutOfBounds(int height, int width, Block currentField) {
     if(currentField.x < 0 || currentField.y < 0) {return true;}
-    if(currentField.x > width || currentField.y > height) {return true;}
+    if(currentField.x > width-1 || currentField.y > height-1) {return true;}
+    return false;
+}
+
+bool appleInSnake(int x, int y, std::vector<Block> snake) {
+    for(int i = 0; i<snake.size(); i++) {
+        if(snake[i].x == x && snake[i].y == y) {return true;}
+    }
     return false;
 }
 
@@ -63,7 +70,8 @@ int main() {
     // need to be uneven
     int height = 11; int width = 13;
 
-    enterRawMode();
+    termios orig; // save
+    enterRawMode(orig);
     
     // for random apple
     srand(time(0));
@@ -75,6 +83,9 @@ int main() {
     std::vector<Block> snake;
     snake.push_back(Block{});
 
+    bool gameOver = false;
+    bool appleTaken = false;
+
     system("clear");
 
     // generate field
@@ -85,23 +96,52 @@ int main() {
             field[i].push_back(0);
         }
     }
+    int currentlyRemoved = 0;
     
     // game loop
     while(true) {
         draw(field, snake, apple);
 
         if (read(STDIN_FILENO, &c, 1) == 1) {validC = c;}
-            if(validC == 'w') {snake[0].y--;}
-            if(validC == 'a') {snake[0].x--;}
-            if(validC == 's') {snake[0].y++;}
-            if(validC == 'd') {snake[0].x++;}
+
+        // turn
+        snake.push_back(snake[snake.size()-1]);    
+        if(validC == 'w') {snake[snake.size()-1].y--;}
+        if(validC == 'a') {snake[snake.size()-1].x--;}
+        if(validC == 's') {snake[snake.size()-1].y++;}
+        if(validC == 'd') {snake[snake.size()-1].x++;}
 
         if(apple.x == snake[snake.size()-1].x && apple.y == snake[snake.size()-1].y) {
-            apple.x = rand() % width;
-            apple.y = rand() % height;
+
+            do {
+                apple.x = rand() % width;
+                apple.y = rand() % height;
+            } 
+            while(appleInSnake(apple.x, apple.y, snake));
+
+            appleTaken = true;
         }
 
-        if(checkOutOfBounds(height, width, snake[snake.size()-1])) {exit(0);}
+        if(checkOutOfBounds(height, width, snake[snake.size()-1])) {gameOver = true;}
+        for(int s = 0; s<snake.size()-1; s++) {
+            if(snake[s].x == snake[snake.size()-1].x && snake[s].y == snake[snake.size()-1].y) {
+                gameOver = true;
+            }
+        }
+
+        if(gameOver) {
+            tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig); // exit raw mode
+            std::cout << "\033[?25h";
+            std::cout << "\033[0m";
+            exit(0);
+        }
+
+        if(!appleTaken) {
+            snake[currentlyRemoved].x = -1;
+            snake[currentlyRemoved].y = -1;
+            currentlyRemoved++;
+        }
+        else {appleTaken = false;}
 
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
