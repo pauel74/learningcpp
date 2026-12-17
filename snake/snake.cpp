@@ -4,14 +4,17 @@
 #include <iostream>
 #include <thread>
 #include <chrono>
+#include <ctime>
 
-const char* LIGHT = "\033[32m";
-const char* DARK  = "\033[33m";
-const char* SNAKE  = "\033[31m";
+// Colors
+const char* DARK = "\033[32m";
+const char* LIGHT  = "\033[92m";
+const char* SNAKE  = "\033[34m";
+const char* APPLE  = "\033[31m";
 
 struct Block
 {
-    int x = 5;
+    int x = 3;
     int y = 5;
 };
 
@@ -28,7 +31,7 @@ void enterRawMode() {
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
 }
 
-void draw(std::vector<std::vector<int>> field , std::vector<Block> snake) {
+void draw(std::vector<std::vector<int>> field , std::vector<Block> snake, Block apple) {
     int iColor = 0;
     std::cout << "\x1b[H";
     for(int i=0;i<field.size();i++) {
@@ -40,6 +43,8 @@ void draw(std::vector<std::vector<int>> field , std::vector<Block> snake) {
 
             if(snake[0].x == j && snake[0].y == i) {std::cout << SNAKE;}
 
+            if(apple.x == j && apple.y == i) {std::cout << APPLE;   }
+
             std::cout << "██";
         }
         std::cout << std::endl;
@@ -48,14 +53,18 @@ void draw(std::vector<std::vector<int>> field , std::vector<Block> snake) {
 
 int main() {
 
+    int height = 13;
+    int width = 15;
+
     std::vector<std::vector<int>> field;
-    for(int i=0;i<13;i++) {
+    for(int i=0;i<height;i++) {
         field.push_back(std::vector<int>{});
-        for(int j=0;j<15;j++) {
+        for(int j=0;j<width;j++) {
             field[i].push_back(0);
         }
     }
 
+    srand(time(0));
     enterRawMode();
     char c;
     char validC = 'd';
@@ -63,10 +72,12 @@ int main() {
     snake.push_back(Block{});
     system("clear");
     std::cout << "\033[?25l"; // remove cursor
+    Block apple;
+    apple.x = 11; apple.y = 5;
 
     // game loop
     while(true) {
-        draw(field, snake);
+        draw(field, snake, apple);
         if (read(STDIN_FILENO, &c, 1) == 1) {
             validC = c;
         }
@@ -74,6 +85,12 @@ int main() {
         if(validC == 'a') {snake[0].x--;}
         if(validC == 's') {snake[0].y++;}
         if(validC == 'd') {snake[0].x++;}
+
+        if(apple.x == snake[snake.size()-1].x && apple.y == snake[snake.size()-1].y) {
+            apple.x = rand() % width;
+            apple.y = rand() % height;
+        }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
 }
