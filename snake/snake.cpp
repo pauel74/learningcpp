@@ -96,7 +96,6 @@ int main() {
             field[i].push_back(0);
         }
     }
-    int currentlyRemoved = 0;
     
     // game loop
     while(true) {
@@ -129,6 +128,7 @@ int main() {
             }
         }
 
+        // exit raw mode
         if(gameOver) {
             tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig); // exit raw mode
             std::cout << "\033[?25h";
@@ -136,13 +136,12 @@ int main() {
             exit(0);
         }
 
+        // remove last block of snake
         if(!appleTaken) {
-            snake[currentlyRemoved].x = -1;
-            snake[currentlyRemoved].y = -1;
-            currentlyRemoved++;
+            snake.erase(snake.begin());
         }
         else {appleTaken = false;}
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        std::this_thread::sleep_for(std::chrono::milliseconds(220));
     }
 }
